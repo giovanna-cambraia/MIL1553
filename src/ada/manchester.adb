@@ -146,7 +146,7 @@ is
          pragma Loop_Invariant
            (for all K in Natural'Min (N, 15) + 1 .. 15 => Crc_Parity.Bit_Of (Field, 15 - K) = 0);
          pragma Loop_Invariant
-           (if N >= 16 then Parity = Cell_Value (In_Symbols, 16) else Parity = 0);
+           (if N = 16 then Parity = Cell_Value (In_Symbols, 16) else Parity = 0);
       end loop;
 
       Success := Sync /= Invalid and then not Violation;

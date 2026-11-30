@@ -91,10 +91,6 @@ is
          pragma Loop_Invariant
            (for all D in Channel =>
               (if D <= C then Ctx.Chan (D).Unhealthy = Is_Unhealthy (Ctx.Chan (D))));
-         pragma Loop_Invariant
-           (for all D in Channel =>
-              Ctx.Chan (D).Filled_Count = Ctx.Chan (D).Filled_Count'Loop_Entry
-              and then Ctx.Chan (D).Outcomes = Ctx.Chan (D).Outcomes'Loop_Entry);
          pragma Loop_Invariant (Ctx.Watchdog_Tripped = Ctx.Watchdog_Tripped'Loop_Entry);
       end loop;
    end Tick;

@@ -10,6 +10,7 @@ with Mil1553_Word;
 package body Bit_Ibit
   with SPARK_Mode => On
 is
+   use type Bus_Model_Types.Cursors;
 
    --  sends the pattern as a data word on Chan and reads it back through the loopback cursor; Ok is True only when the word was sent, came back, classified
    --  as valid and equals the pattern. Value is what came back (0 if nothing valid did)

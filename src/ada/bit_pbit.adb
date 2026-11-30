@@ -10,6 +10,7 @@ with Mil1553_Word;
 package body Bit_Pbit
   with SPARK_Mode => On
 is
+   use type Bus_Model_Types.Cursors;
 
    --  default code/constant region (stands in for e.g. the mode code table); same 32 bytes as the C
    type Default_Rom_Bytes is array (0 .. 31) of Byte;

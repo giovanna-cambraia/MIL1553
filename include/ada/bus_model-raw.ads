@@ -11,8 +11,6 @@
 --  its postcondition is the STRONG one: exactly one ring slot is written, the channel's write count goes up by one, and nothing else changes; the public Bus_Model.Transmit 
 --  promises less, because the test build's fault hook may drop a word the sender believes it sent
 
-with Mil1553_Types;   use Mil1553_Types;
-with Bus_Model_Types; use Bus_Model_Types;
 
 private package Bus_Model.Raw
   with SPARK_Mode => On

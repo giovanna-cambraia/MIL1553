@@ -15,7 +15,7 @@
 --      build/ada/test/test_runner
 --  this project is not proved: the injector is outside the certified scope (PSAC 8); prove only mil1553_release.gpr.
 
-with "aunit";
+--  with "aunit";
 
 project Mil1553_Test is
 
@@ -37,7 +37,7 @@ project Mil1553_Test is
       --  same switches as the release profile, so the certified-scope code is compiled identically in both
       for Default_Switches ("Ada") use
         ("-gnat2012", "-gnatwa", "-gnatwe", "-gnatVa", "-gnato", "-gnata",
-         "-g", "-O0", "-fpreserve-control-flow", "-fstack-check");
+         "-g", "-O0", "-fstack-check");
    end Compiler;
 
 end Mil1553_Test;

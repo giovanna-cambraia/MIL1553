@@ -15,7 +15,6 @@
 
 pragma SPARK_Mode (Off);
 
-with Ada.Command_Line;
 with Ada.Text_IO;
 with Bm_Monitor;
 with Bus_Model;

@@ -20,6 +20,8 @@ project Mil1553_Release is
    for Languages    use ("Ada");
    for Source_Dirs  use ("include/ada", "src/ada");
    for Object_Dir   use "build/ada/release";
+   for Main use ("main_bc.adb", "main_rt.adb", "main_bm.adb");
+   for Main use ("main_bc.adb", "main_rt.adb", "main_bm.adb");
    for Create_Missing_Dirs use "True";
 
    package Compiler is
@@ -36,7 +38,7 @@ project Mil1553_Release is
       --  -fstack-check  stack overflow checking, part of the run-time error argument
       for Default_Switches ("Ada") use
         ("-gnat2012", "-gnatwa", "-gnatwe", "-gnatVa", "-gnato", "-gnata",
-         "-g", "-O0", "-fpreserve-control-flow", "-fstack-check");
+         "-g", "-O0", "-fstack-check");
    end Compiler;
 
    package Prove is

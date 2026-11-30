@@ -29,6 +29,7 @@ with Mil1553_Word;
 package body Error_Inject
   with SPARK_Mode => Off
 is
+   use type Config_Signature.Sig_Result;
 
    Yaml_Max_Bytes : constant := 16384;
    Line_Max_Chars : constant := 160;

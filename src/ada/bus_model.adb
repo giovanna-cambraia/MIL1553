@@ -65,12 +65,11 @@ is
 
             declare
                Slot : constant Ring_Index := Raw.Slot_Of (Ctx.Read_Count (Chan, Listener));
-               Seen : constant Bus_Record  := Ctx.Chan (Chan).Records (Slot);
             begin
                Ctx.Read_Count (Chan, Listener) := Ctx.Read_Count (Chan, Listener) + 1;
 
-               if Seen.Sender /= Listener then
-                  Rec := Seen;
+               if Ctx.Chan (Chan).Records (Slot).Sender /= Listener then
+                  Rec := Ctx.Chan (Chan).Records (Slot);
                   Got := True;
                   return;
                end if;
@@ -127,12 +126,11 @@ is
 
             declare
                Slot : constant Ring_Index := Raw.Slot_Of (Ctx.Loopback_Count (Chan, Terminal));
-               Seen : constant Bus_Record  := Ctx.Chan (Chan).Records (Slot);
             begin
                Ctx.Loopback_Count (Chan, Terminal) := Ctx.Loopback_Count (Chan, Terminal) + 1;
 
-               if Seen.Sender = Terminal then
-                  Rec := Seen;
+               if Ctx.Chan (Chan).Records (Slot).Sender = Terminal then
+                  Rec := Ctx.Chan (Chan).Records (Slot);
                   Got := True;
                   return;
                end if;

@@ -46,7 +46,7 @@ is
       Terminal : Terminal_Id;
       Passed   : out Boolean)
    with Global  => null,
-        Depends => (R => (R, Bus), Bus => (R, Bus, Terminal), Passed => (R, Bus)),
+        Depends => (R => (R, Bus, Terminal), Bus => (R, Bus, Terminal), Passed => (R, Bus, Terminal)),
         Pre     => True,
         Post    =>
           (if R'Old.State /= Operational then

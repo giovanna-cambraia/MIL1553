@@ -52,14 +52,14 @@ is
 
          if M.Capture.Used < Capture_Capacity then
             declare
-               Decoded : constant Mil1553_Word.Decoded_Word := Mil1553_Word.Classify (Rec.Syms);
+               Cls : constant Word_Class := Mil1553_Word.Classify (Rec.Syms).Class;
             begin
                M.Capture.Records (M.Capture.Used) :=
                  (Chan       => Chan,
                   Start_Time => Rec.Timestamp,
                   Syms       => Rec.Syms,
                   Sender     => Rec.Sender,
-                  Class      => Decoded.Class);
+                  Class      => Cls);
                M.Capture.Used := M.Capture.Used + 1;
             end;
          else

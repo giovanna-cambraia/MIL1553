@@ -33,7 +33,7 @@ procedure Hsi_Smoke is
 
    Bus      : Bus_Model_Types.Context;
    Bc       : Bc_Scheduler.Bc_Context;
-   Rt1, Rt2 : Rt_Service.Rt_Context;
+   Rt_1, Rt_2 : Rt_Service.Rt_Context;
    Mon      : Bm_Monitor.Monitor_Context;
 
    Cbit_Bc  : Bit_Cbit.Cbit_Context;           --  attached to the BC, as in the C
@@ -64,8 +64,8 @@ procedure Hsi_Smoke is
    begin
       for K in 1 .. 4 loop
          Bc_Scheduler.Run_Frame (Bc, Bus, Cbit_Bc, Active);
-         Rt_Service.Run (Rt1, Bus, Cbit_R1, Active);
-         Rt_Service.Run (Rt2, Bus, Cbit_R2, Active);
+         Rt_Service.Run (Rt_1, Bus, Cbit_R1, Active);
+         Rt_Service.Run (Rt_2, Bus, Cbit_R2, Active);
          Bm_Monitor.Run (Mon, Bus);
       end loop;
       Bus_Model.Advance_Us (Bus, 1);
@@ -92,11 +92,11 @@ begin
    Put_Line ("bc_init: " & Boolean'Image (Ok));
    Failed := Failed or not Ok;
 
-   Rt_Service.Init (Rt1, 1, RT1, Cfg, RT_Response_Delay_Default_Us, Ok);
+   Rt_Service.Init (Rt_1, 1, RT1, Cfg, RT_Response_Delay_Default_Us, Ok);
    Put_Line ("rt1 init: " & Boolean'Image (Ok));
    Failed := Failed or not Ok;
 
-   Rt_Service.Init (Rt2, 2, RT2, Cfg, RT_Response_Delay_Default_Us, Ok);
+   Rt_Service.Init (Rt_2, 2, RT2, Cfg, RT_Response_Delay_Default_Us, Ok);
    Put_Line ("rt2 init: " & Boolean'Image (Ok));
    Failed := Failed or not Ok;
 
@@ -111,10 +111,10 @@ begin
    Bit_Cbit.Init (Cbit_R2, 0);
    Bc_Scheduler.Attach_Cbit (Bc);
 
-   Rt_Service.Pbit_Complete (Rt1, True);
-   Rt_Service.Enable (Rt1, Ok);
-   Rt_Service.Pbit_Complete (Rt2, True);
-   Rt_Service.Enable (Rt2, Ok);
+   Rt_Service.Pbit_Complete (Rt_1, True);
+   Rt_Service.Enable (Rt_1, Ok);
+   Rt_Service.Pbit_Complete (Rt_2, True);
+   Rt_Service.Enable (Rt_2, Ok);
    Bc_Scheduler.Start (Bc, Ok);
 
    while Bus_Model.Now_Us (Bus) < Run_Until_Us loop
@@ -126,8 +126,8 @@ begin
    Put_Line ("t=" & Img (Bus_Model.Now_Us (Bus))
              & " bc_state=" & BC_State'Image (Bc_Scheduler.Get_State (Bc))
              & " bc_errlog=" & Img (Bc_Scheduler.Error_Log_Count (Bc))
-             & " rt1_errlog=" & Img (Rt_Service.Error_Log_Count (Rt1))
-             & " rt2_errlog=" & Img (Rt_Service.Error_Log_Count (Rt2)));
+             & " rt1_errlog=" & Img (Rt_Service.Error_Log_Count (Rt_1))
+             & " rt2_errlog=" & Img (Rt_Service.Error_Log_Count (Rt_2)));
 
    for I in 0 .. Bc_Scheduler.Error_Log_Count (Bc) - 1 loop
       declare
@@ -137,17 +137,17 @@ begin
                    & " t=" & Img (Rec.Timestamp));
       end;
    end loop;
-   for I in 0 .. Rt_Service.Error_Log_Count (Rt1) - 1 loop
+   for I in 0 .. Rt_Service.Error_Log_Count (Rt_1) - 1 loop
       Put_Line ("  rt1 err" & Natural'Image (I) & ": kind="
-                & Error_Kind'Image (Rt_Service.Error_At (Rt1, I).Kind));
+                & Error_Kind'Image (Rt_Service.Error_At (Rt_1, I).Kind));
    end loop;
-   for I in 0 .. Rt_Service.Error_Log_Count (Rt2) - 1 loop
+   for I in 0 .. Rt_Service.Error_Log_Count (Rt_2) - 1 loop
       Put_Line ("  rt2 err" & Natural'Image (I) & ": kind="
-                & Error_Kind'Image (Rt_Service.Error_At (Rt2, I).Kind));
+                & Error_Kind'Image (Rt_Service.Error_At (Rt_2, I).Kind));
    end loop;
 
-   Put_Line ("rt1 sub1 word_count=" & Img (Rt1.Buffers (1).Used)
-             & ", rt2 sub2 word_count=" & Img (Rt2.Buffers (2).Used));
+   Put_Line ("rt1 sub1 word_count=" & Img (Rt_1.Buffers (1).Used)
+             & ", rt2 sub2 word_count=" & Img (Rt_2.Buffers (2).Used));
 
    for I in 0 .. Bm_Monitor.Message_Count (Mon) - 1 loop
       declare
@@ -168,7 +168,7 @@ begin
              & " wd=" & Boolean'Image (Cbit_Bc.Watchdog_Tripped));
 
    --  the one hard check: the RT-to-RT exchange (entry 0) or the BC-to-RT write (entry 1) must have left words in RT1's subaddress 1 buffer
-   if Rt1.Buffers (1).Used = 0 then
+   if Rt_1.Buffers (1).Used = 0 then
       Put_Line ("smoke: FAIL (RT1 subaddress 1 buffer is empty)");
       Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Failure);
    else
