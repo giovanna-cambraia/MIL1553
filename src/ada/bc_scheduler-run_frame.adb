@@ -101,6 +101,7 @@ is
    --  implements: LLR-1553-BC-003 .. BC-006, BC-009, ERR-001 .. ERR-003, BIT-005
    procedure Step_Wait_Response
      (Ctx : in out Bc_Context; Bus : in out Bus_Model_Types.Context; Cbit : in out Bit_Cbit.Cbit_Context)
+   with Depends => (Ctx => (Ctx, Bus), Bus => (Ctx, Bus), Cbit => (Ctx, Bus, Cbit))
    is
       Chan  : constant Channel := Ctx.Current_Message_Bus;
       Rec   : Bus_Model_Types.Bus_Record;

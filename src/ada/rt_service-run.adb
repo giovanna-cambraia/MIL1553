@@ -102,6 +102,7 @@ is
 
    procedure Step_Wait_Command
      (Ctx : in out Rt_Context; Bus : in out Bus_Model_Types.Context; Cbit : in out Bit_Cbit.Cbit_Context)
+   with Depends => (Ctx => (Ctx, Bus), Bus => (Ctx, Bus), Cbit => (Ctx, Bus, Cbit))
    is
       Rec : Bus_Model_Types.Bus_Record;
       Got : Boolean;
@@ -182,6 +183,7 @@ is
    --  implements: LLR-1553-RT-003, RT-007, RT-010
    procedure Step_Execute
      (Ctx : in out Rt_Context; Bus : in out Bus_Model_Types.Context; Cbit : in out Bit_Cbit.Cbit_Context)
+   with Depends => (Ctx => (Ctx, Bus), Bus => (Ctx, Bus), Cbit => (Ctx, Bus, Cbit))
    is
       Chan : constant Channel := Ctx.Pending_Channel;
       Rec  : Bus_Model_Types.Bus_Record;
@@ -281,6 +283,7 @@ is
    --  implements: LLR-1553-RT-003, RT-005, RT-006, RT-009
    procedure Step_Respond
      (Ctx : in out Rt_Context; Bus : in out Bus_Model_Types.Context; Cbit : in out Bit_Cbit.Cbit_Context)
+   with Depends => (Ctx => (Ctx, Bus), Bus => (Ctx, Bus), Cbit => (Ctx, Bus, Cbit))
    is
       Chan : constant Channel := Ctx.Pending_Channel;
       Extra : Bus_Model_Types.Bus_Record;

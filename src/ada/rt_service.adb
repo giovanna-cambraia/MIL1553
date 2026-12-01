@@ -284,13 +284,14 @@ is
       Cbit : in out Bit_Cbit.Cbit_Context;
       Now  : Time_Us;
       Kind : Error_Kind)
-   with Global => null
+   with Global  => null,
+        Depends => (Ctx => (Ctx, Kind, Now), Cbit => (Cbit, Ctx, Kind))
    is
    begin
-      Log_Error (Ctx, Ctx.Pending_Channel, Kind, Now);
       if Kind = Err_Word_Count_Mismatch and then Ctx.Cbit_Attached then
          Bit_Cbit.Record_Word_Count_Violation (Cbit);
       end if;
+      Log_Error (Ctx, Ctx.Pending_Channel, Kind, Now);
       Ctx.Message_Error_Latched    := True;
       Ctx.Pending_Transmission_Err := True;
       Ctx.Commit_Pending           := False;

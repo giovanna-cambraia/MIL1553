@@ -146,7 +146,7 @@ is
       Listener : Terminal_Id;
       Passed   : out Boolean)
    with Global  => null,
-        Depends => (Ctx => (Ctx, R, Bus), R => (Ctx, R, Bus), Bus => (R, Bus, Listener), Passed => (Ctx, R, Bus)),
+        Depends => (Ctx => (Ctx, R), R => (Ctx, R, Bus, Listener), Bus => (R, Bus, Listener), Passed => (Ctx, R, Bus, Listener)),
         Pre     => True,
         Post    =>
           Bus.Chan = Bus'Old.Chan
