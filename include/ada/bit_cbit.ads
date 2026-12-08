@@ -37,6 +37,7 @@ is
    type Count is mod 2 ** 32;
 
    subtype Window_Index is Natural range 0 .. Window_Size - 1;
+   subtype Fill_Count   is Natural range 0 .. Window_Size;
    type Outcome_Window is array (Window_Index) of Boolean;     --  True = good word
    type Class_Counts is array (Word_Class) of Count;
 
@@ -69,14 +70,14 @@ is
 
    --  the health rule and the cycle rule, as functions the contracts can use
    --  Number of error words among the Filled_Count words held in the window
-   function Window_Errors (Ch : Channel_Health) return Natural
+   function Window_Errors (Outcomes : Outcome_Window; Filled : Fill_Count) return Natural
    with Global => null,
-        Post   => Window_Errors'Result <= Ch.Filled_Count;
+        Post   => Window_Errors'Result <= Filled;
 
    --  implements: LLR-1553-BIT-006
    function Is_Unhealthy (Ch : Channel_Health) return Boolean
    is (Ch.Filled_Count >= Min_Samples
-       and then Window_Errors (Ch) * 100 >= (Error_Percent_Threshold + 1) * Ch.Filled_Count)
+       and then Window_Errors (Ch.Outcomes, Ch.Filled_Count) * 100 >= (Error_Percent_Threshold + 1) * Ch.Filled_Count)
    with Global => null;
 
    --  true if a CBIT cycle run now would fail (LLR-1553-BIT-005 / BIT-006)

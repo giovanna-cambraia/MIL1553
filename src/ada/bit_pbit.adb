@@ -145,6 +145,11 @@ is
                return;
             end if;
          end;
+         pragma Loop_Invariant (Ctx.Fault = Ctx.Fault'Loop_Entry);
+         pragma Loop_Invariant (Ctx.Rom = Ctx.Rom'Loop_Entry);
+         pragma Loop_Invariant (Ctx.Rom_Reference = Ctx.Rom_Reference'Loop_Entry);
+         pragma Loop_Invariant (Ctx.Rom_Length = Ctx.Rom_Length'Loop_Entry);
+         pragma Loop_Invariant (Ctx.Rom_Captured = Ctx.Rom_Captured'Loop_Entry);
       end loop;
    end Check_Ram;
 

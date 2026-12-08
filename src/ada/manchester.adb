@@ -115,39 +115,62 @@ is
       end if;
 
       --  the 17 bit cells. Written for every cell whether or not the sync was good, as the spec says: best effort, meaningful only on Success
-      Field     := 0;
-      Parity    := 0;
-      Violation := False;
-
-      for N in Cell_Index loop
-         declare
-            A   : constant Natural := Get_Symbol (In_Symbols, Sync_Symbol_Count + 2 * N);
-            B   : constant Natural := Get_Symbol (In_Symbols, Sync_Symbol_Count + 2 * N + 1);
-            Bit : constant Natural := (if A = 1 and then B = 0 then 1 else 0);
+      --  read straight, no loop and so no loop invariant: each cell is independent, Field is the sum of its 16 data cells at their bit weights, and the
+      --  contract becomes 16 concrete checks the provers can do (a loop made them reason about a variable power inside a quantifier)
+      declare
+         function Cell (N : Cell_Index) return Natural
+         with Post => Cell'Result = Cell_Value (In_Symbols, N)
+         is
          begin
-            if A = B then
-               Violation := True;          --  0 0 or 1 1: no mid-bit transition
-            end if;
+            return (if Get_Symbol (In_Symbols, Sync_Symbol_Count + 2 * N) = 1
+                       and then Get_Symbol (In_Symbols, Sync_Symbol_Count + 2 * N + 1) = 0
+                    then 1 else 0);
+         end Cell;
 
-            if N < 16 then
-               if Bit = 1 then
-                  Field := Field or (Data_Word (2) ** (15 - N));
-               end if;
-            else
-               Parity := Bit;
-            end if;
-         end;
+         function Viol (N : Cell_Index) return Boolean
+         with Post => Viol'Result = Cell_Violation (In_Symbols, N)
+         is
+         begin
+            return Get_Symbol (In_Symbols, Sync_Symbol_Count + 2 * N)
+                   = Get_Symbol (In_Symbols, Sync_Symbol_Count + 2 * N + 1);   --  0 0 or 1 1: no mid-bit transition
+         end Viol;
+      begin
+         Field :=
+           Data_Word (Cell (0))  * 2 ** 15 + Data_Word (Cell (1))  * 2 ** 14
+           + Data_Word (Cell (2))  * 2 ** 13 + Data_Word (Cell (3))  * 2 ** 12
+           + Data_Word (Cell (4))  * 2 ** 11 + Data_Word (Cell (5))  * 2 ** 10
+           + Data_Word (Cell (6))  * 2 ** 9  + Data_Word (Cell (7))  * 2 ** 8
+           + Data_Word (Cell (8))  * 2 ** 7  + Data_Word (Cell (9))  * 2 ** 6
+           + Data_Word (Cell (10)) * 2 ** 5  + Data_Word (Cell (11)) * 2 ** 4
+           + Data_Word (Cell (12)) * 2 ** 3  + Data_Word (Cell (13)) * 2 ** 2
+           + Data_Word (Cell (14)) * 2 ** 1  + Data_Word (Cell (15));
+         Parity := Cell (16);
 
-         pragma Loop_Invariant
-           (Violation = (for some K in 0 .. N => Cell_Violation (In_Symbols, K)));
-         pragma Loop_Invariant
-           (for all K in 0 .. Natural'Min (N, 15) =>
-              Crc_Parity.Bit_Of (Field, 15 - K) = Cell_Value (In_Symbols, K));
-         pragma Loop_Invariant
-           (for all K in Natural'Min (N, 15) + 1 .. 15 => Crc_Parity.Bit_Of (Field, 15 - K) = 0);
-         pragma Loop_Invariant
-           (if N = 16 then Parity = Cell_Value (In_Symbols, 16) else Parity = 0);
-      end loop;
+         Violation :=
+           Viol (0) or else Viol (1) or else Viol (2) or else Viol (3) or else Viol (4)
+           or else Viol (5) or else Viol (6) or else Viol (7) or else Viol (8) or else Viol (9)
+           or else Viol (10) or else Viol (11) or else Viol (12) or else Viol (13)
+           or else Viol (14) or else Viol (15) or else Viol (16);
+
+         --  one concrete fact per data cell: the postcondition quantifies over them, the prover gets the 16 cases spelled out
+         pragma Assert (Crc_Parity.Bit_Of (Field, 15) = Cell_Value (In_Symbols, 0));
+         pragma Assert (Crc_Parity.Bit_Of (Field, 14) = Cell_Value (In_Symbols, 1));
+         pragma Assert (Crc_Parity.Bit_Of (Field, 13) = Cell_Value (In_Symbols, 2));
+         pragma Assert (Crc_Parity.Bit_Of (Field, 12) = Cell_Value (In_Symbols, 3));
+         pragma Assert (Crc_Parity.Bit_Of (Field, 11) = Cell_Value (In_Symbols, 4));
+         pragma Assert (Crc_Parity.Bit_Of (Field, 10) = Cell_Value (In_Symbols, 5));
+         pragma Assert (Crc_Parity.Bit_Of (Field, 9)  = Cell_Value (In_Symbols, 6));
+         pragma Assert (Crc_Parity.Bit_Of (Field, 8)  = Cell_Value (In_Symbols, 7));
+         pragma Assert (Crc_Parity.Bit_Of (Field, 7)  = Cell_Value (In_Symbols, 8));
+         pragma Assert (Crc_Parity.Bit_Of (Field, 6)  = Cell_Value (In_Symbols, 9));
+         pragma Assert (Crc_Parity.Bit_Of (Field, 5)  = Cell_Value (In_Symbols, 10));
+         pragma Assert (Crc_Parity.Bit_Of (Field, 4)  = Cell_Value (In_Symbols, 11));
+         pragma Assert (Crc_Parity.Bit_Of (Field, 3)  = Cell_Value (In_Symbols, 12));
+         pragma Assert (Crc_Parity.Bit_Of (Field, 2)  = Cell_Value (In_Symbols, 13));
+         pragma Assert (Crc_Parity.Bit_Of (Field, 1)  = Cell_Value (In_Symbols, 14));
+         pragma Assert (Crc_Parity.Bit_Of (Field, 0)  = Cell_Value (In_Symbols, 15));
+         pragma Assert (for all N in Cell_Index => Viol (N) = Cell_Violation (In_Symbols, N));
+      end;
 
       Success := Sync /= Invalid and then not Violation;
    end Decode_Word;

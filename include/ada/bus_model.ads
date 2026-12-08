@@ -162,6 +162,9 @@ is
         Pre     => True,
         Post    => Ctx.Clock = Ctx'Old.Clock + Delta_Us
                    and then Ctx.Chan = Ctx'Old.Chan
-                   and then Ctx.Read_Count = Ctx'Old.Read_Count;
+                   and then Ctx.Read_Count = Ctx'Old.Read_Count
+                   and then Ctx.Loopback_Count = Ctx'Old.Loopback_Count
+                   and then Ctx.Dropped_Count = Ctx'Old.Dropped_Count
+                   and then Ctx.Transport_Errors = Ctx'Old.Transport_Errors;
 
 end Bus_Model;

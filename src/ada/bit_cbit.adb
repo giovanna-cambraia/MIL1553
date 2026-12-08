@@ -9,11 +9,11 @@ package body Bit_Cbit
 is
 
    --  implements: LLR-1553-BIT-006
-   function Window_Errors (Ch : Channel_Health) return Natural is
+   function Window_Errors (Outcomes : Outcome_Window; Filled : Fill_Count) return Natural is
       Errors : Natural := 0;
    begin
-      for I in 0 .. Ch.Filled_Count - 1 loop
-         if not Ch.Outcomes (I) then
+      for I in 0 .. Filled - 1 loop
+         if not Outcomes (I) then
             Errors := Errors + 1;
          end if;
          pragma Loop_Invariant (Errors <= I + 1);
