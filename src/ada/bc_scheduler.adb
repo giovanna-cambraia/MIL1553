@@ -17,6 +17,8 @@ with Mil1553_Word;
 package body Bc_Scheduler
   with SPARK_Mode => On
 is
+   use type Bus_Model_Types.Cursors;
+
 
    --  mode codes this BC may schedule, per design/mode_code_table.md (LLR-1553-BC-006); the BC's own copy, deliberately not shared with Rt_Service (SDD 1)
    type Bc_Mode_Entry is record
@@ -254,7 +256,9 @@ is
    --  puts one word on a channel and lets the word time pass
    procedure Transmit_Word
      (Bus : in out Bus_Model_Types.Context; Chan : Channel; Syms : Symbols)
-   with Global => null
+   with Global => null,
+        Post   => Bus.Read_Count = Bus'Old.Read_Count
+                  and then Bus.Loopback_Count = Bus'Old.Loopback_Count
    is
       Sent : Boolean;
    begin
@@ -267,7 +271,9 @@ is
    --  no command word earlier than T_Gap_Min_Us after the end of the previous message (or after its no-response timeout expiry, which is what
    --  Last_Activity_End holds after a timeout); the BC idles the gap out
    procedure Wait_Gap (Ctx : Bc_Context; Bus : in out Bus_Model_Types.Context)
-   with Global => null
+   with Global => null,
+        Post   => Bus.Read_Count = Bus'Old.Read_Count
+                  and then Bus.Loopback_Count = Bus'Old.Loopback_Count
    is
    begin
       if Ctx.Message_Ever_Sent then
@@ -301,10 +307,28 @@ is
    begin
       for Ch in Channel loop
          for N in 1 .. Bus_Model_Types.Queue_Capacity loop
+            pragma Loop_Invariant (Ctx.Sched = Ctx.Sched'Loop_Entry);
+            pragma Loop_Invariant (Ctx.State = Ctx.State'Loop_Entry);
+            pragma Loop_Invariant (Ctx.Log_Used = Ctx.Log_Used'Loop_Entry);
+            pragma Loop_Invariant
+              (for all C in Channel =>
+                 (for all T in Terminal_Id =>
+                    (if T /= BC then
+                       Bus.Read_Count (C, T) = Bus.Read_Count'Loop_Entry (C, T)
+                       and then Bus.Loopback_Count (C, T) = Bus.Loopback_Count'Loop_Entry (C, T))));
             Bus_Model.Receive (Bus, Ch, BC, Scratch, Got);
             exit when not Got;
             Ctx.Ignored_Event_Count := Ctx.Ignored_Event_Count + 1;   --  unsolicited word ignored and counted, BC-010
          end loop;
+         pragma Loop_Invariant (Ctx.Sched = Ctx.Sched'Loop_Entry);
+         pragma Loop_Invariant (Ctx.State = Ctx.State'Loop_Entry);
+         pragma Loop_Invariant (Ctx.Log_Used = Ctx.Log_Used'Loop_Entry);
+         pragma Loop_Invariant
+           (for all C in Channel =>
+              (for all T in Terminal_Id =>
+                 (if T /= BC then
+                    Bus.Read_Count (C, T) = Bus.Read_Count'Loop_Entry (C, T)
+                    and then Bus.Loopback_Count (C, T) = Bus.Loopback_Count'Loop_Entry (C, T))));
       end loop;
    end Discard_Stale_Words;
 
@@ -313,7 +337,9 @@ is
    --  implements: LLR-1553-BC-003
    procedure Issue_BC_To_RT
      (Bus : in out Bus_Model_Types.Context; E : Schedule_Entry; Chan : Channel)
-   with Global => null
+   with Global => null,
+        Post   => Bus.Read_Count = Bus'Old.Read_Count
+                  and then Bus.Loopback_Count = Bus'Old.Loopback_Count
    is
       Syms : Symbols := Zero_Symbols;
    begin
@@ -324,13 +350,17 @@ is
       for I in 0 .. E.Word_Count - 1 loop                  --  placeholder data, see file header
          Mil1553_Word.Pack_Data (Data_Word (I), Syms);
          Transmit_Word (Bus, Chan, Syms);
+         pragma Loop_Invariant (Bus.Read_Count = Bus.Read_Count'Loop_Entry);
+         pragma Loop_Invariant (Bus.Loopback_Count = Bus.Loopback_Count'Loop_Entry);
       end loop;
    end Issue_BC_To_RT;
 
    --  implements: LLR-1553-BC-004
    procedure Issue_RT_To_BC
      (Bus : in out Bus_Model_Types.Context; E : Schedule_Entry; Chan : Channel)
-   with Global => null
+   with Global => null,
+        Post   => Bus.Read_Count = Bus'Old.Read_Count
+                  and then Bus.Loopback_Count = Bus'Old.Loopback_Count
    is
       Syms : Symbols := Zero_Symbols;
    begin
@@ -342,7 +372,9 @@ is
    --  implements: LLR-1553-BC-005; the receive and transmit commands go out back to back
    procedure Issue_RT_To_RT
      (Bus : in out Bus_Model_Types.Context; E : Schedule_Entry; Chan : Channel)
-   with Global => null
+   with Global => null,
+        Post   => Bus.Read_Count = Bus'Old.Read_Count
+                  and then Bus.Loopback_Count = Bus'Old.Loopback_Count
    is
       Syms : Symbols := Zero_Symbols;
    begin
@@ -358,7 +390,9 @@ is
    --  implements: LLR-1553-BC-006
    procedure Issue_Mode_Command
      (Bus : in out Bus_Model_Types.Context; E : Schedule_Entry; Chan : Channel)
-   with Global => null
+   with Global => null,
+        Post   => Bus.Read_Count = Bus'Old.Read_Count
+                  and then Bus.Loopback_Count = Bus'Old.Loopback_Count
    is
       Sends_Data : constant Boolean := E.Has_Data_Word and then E.Mode_Data_From_BC;
       Syms       : Symbols := Zero_Symbols;
@@ -380,7 +414,9 @@ is
    --  implements: LLR-1553-BC-007
    procedure Issue_Broadcast
      (Bus : in out Bus_Model_Types.Context; E : Schedule_Entry; Chan : Channel)
-   with Global => null
+   with Global => null,
+        Post   => Bus.Read_Count = Bus'Old.Read_Count
+                  and then Bus.Loopback_Count = Bus'Old.Loopback_Count
    is
       Syms : Symbols := Zero_Symbols;
    begin
@@ -391,6 +427,8 @@ is
       for I in 0 .. E.Word_Count - 1 loop
          Mil1553_Word.Pack_Data (Data_Word (I), Syms);
          Transmit_Word (Bus, Chan, Syms);
+         pragma Loop_Invariant (Bus.Read_Count = Bus.Read_Count'Loop_Entry);
+         pragma Loop_Invariant (Bus.Loopback_Count = Bus.Loopback_Count'Loop_Entry);
       end loop;
    end Issue_Broadcast;
 
@@ -403,6 +441,11 @@ is
         Post   => Ctx.Sched = Ctx'Old.Sched
                   and then Ctx.State = Ctx'Old.State
                   and then Ctx.Log_Used = Ctx'Old.Log_Used
+                  and then (for all C in Channel =>
+                              (for all T in Terminal_Id =>
+                                 (if T /= BC then
+                                    Bus.Read_Count (C, T) = Bus'Old.Read_Count (C, T)
+                                    and then Bus.Loopback_Count (C, T) = Bus'Old.Loopback_Count (C, T))))
    is
    begin
       Discard_Stale_Words (Ctx, Bus);

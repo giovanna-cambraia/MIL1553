@@ -20,7 +20,9 @@ is
          when others           => Err_Parity);
 
    --  implements: LLR-1553-BC-010 (MAJOR_FRAME): a new major frame starts, nothing issued, nothing failed
-   procedure Step_Major_Frame (Ctx : in out Bc_Context; Bus : Bus_Model_Types.Context) is
+   procedure Step_Major_Frame (Ctx : in out Bc_Context; Bus : Bus_Model_Types.Context)
+     with Post => Ctx.Sched = Ctx'Old.Sched
+   is
    begin
       Ctx.Entry_Issued         := (others => False);
       Ctx.Rt_Failed_This_Frame := (others => False);       --  LLR-1553-REDUN-003
@@ -31,7 +33,9 @@ is
    end Step_Major_Frame;
 
    --  implements: LLR-1553-BC-010 (DEGRADED): continue on the remaining capability; Degraded_Indication stays sticky
-   procedure Step_Degraded (Ctx : in out Bc_Context) is
+   procedure Step_Degraded (Ctx : in out Bc_Context)
+     with Post => Ctx.Sched = Ctx'Old.Sched
+   is
    begin
       Ctx.State := BC_Major_Frame;
    end Step_Degraded;
@@ -39,7 +43,14 @@ is
    --  implements: LLR-1553-BC-001, BC-002, BC-007, BC-008
    --  issues the first eligible entry of the current minor frame (at most one per call); when none is left and the period has elapsed, moves to the next
    --  minor frame (or the next major frame)
-   procedure Step_Minor_Frame (Ctx : in out Bc_Context; Bus : in out Bus_Model_Types.Context) is
+   procedure Step_Minor_Frame (Ctx : in out Bc_Context; Bus : in out Bus_Model_Types.Context)
+     with Post => Ctx.Sched = Ctx'Old.Sched
+                   and then (for all C in Channel =>
+                               (for all T in Terminal_Id =>
+                                  (if T /= BC then
+                                     Bus.Read_Count (C, T) = Bus'Old.Read_Count (C, T)
+                                     and then Bus.Loopback_Count (C, T) = Bus'Old.Loopback_Count (C, T))))
+   is
       Elapsed : constant Time_Us := Bus_Model.Now_Us (Bus) - Ctx.Minor_Frame_Start;
       Issued  : Boolean := False;
    begin
@@ -101,7 +112,13 @@ is
    --  implements: LLR-1553-BC-003 .. BC-006, BC-009, ERR-001 .. ERR-003, BIT-005
    procedure Step_Wait_Response
      (Ctx : in out Bc_Context; Bus : in out Bus_Model_Types.Context; Cbit : in out Bit_Cbit.Cbit_Context)
-   with Depends => (Ctx => (Ctx, Bus), Bus => (Ctx, Bus), Cbit => (Ctx, Bus, Cbit))
+   with Depends => (Ctx => (Ctx, Bus), Bus => (Ctx, Bus), Cbit => (Ctx, Bus, Cbit)),
+        Post    => Ctx.Sched = Ctx'Old.Sched
+                   and then (for all C in Channel =>
+                               (for all T in Terminal_Id =>
+                                  (if T /= BC then
+                                     Bus.Read_Count (C, T) = Bus'Old.Read_Count (C, T)
+                                     and then Bus.Loopback_Count (C, T) = Bus'Old.Loopback_Count (C, T))))
    is
       Chan  : constant Channel := Ctx.Current_Message_Bus;
       Rec   : Bus_Model_Types.Bus_Record;
@@ -232,7 +249,9 @@ is
    end Step_Wait_Response;
 
    --  implements: LLR-1553-REDUN-001 .. REDUN-003
-   procedure Step_Timeout (Ctx : in out Bc_Context; Bus : Bus_Model_Types.Context) is
+   procedure Step_Timeout (Ctx : in out Bc_Context; Bus : Bus_Model_Types.Context)
+     with Post => Ctx.Sched = Ctx'Old.Sched
+   is
       Chan : constant Channel := Ctx.Current_Message_Bus;
       E    : constant Schedule_Entry := Ctx.Sched.Entries (Ctx.Snapshot_Index);
    begin
@@ -262,7 +281,14 @@ is
    end Step_Timeout;
 
    --  implements: LLR-1553-REDUN-001: the one retry, on the other channel
-   procedure Step_Failover (Ctx : in out Bc_Context; Bus : in out Bus_Model_Types.Context) is
+   procedure Step_Failover (Ctx : in out Bc_Context; Bus : in out Bus_Model_Types.Context)
+     with Post => Ctx.Sched = Ctx'Old.Sched
+                   and then (for all C in Channel =>
+                               (for all T in Terminal_Id =>
+                                  (if T /= BC then
+                                     Bus.Read_Count (C, T) = Bus'Old.Read_Count (C, T)
+                                     and then Bus.Loopback_Count (C, T) = Bus'Old.Loopback_Count (C, T))))
+   is
       E    : constant Schedule_Entry := Ctx.Sched.Entries (Ctx.Snapshot_Index);
       Chan : constant Channel := Alternate (Ctx.Current_Message_Bus);
    begin
