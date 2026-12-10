@@ -192,6 +192,8 @@ is
           Ctx.Log_Used >= Ctx'Old.Log_Used
           and then (for all I in 0 .. Ctx'Old.Log_Used - 1 => Ctx.Log (I) = Ctx'Old.Log (I))
           and then Ctx.State = Ctx'Old.State
+          and then Ctx.Own_Address = Ctx'Old.Own_Address
+          and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
    is
    begin
       if Ctx.Log_Used < Error_Log_Capacity then
@@ -285,7 +287,11 @@ is
       Now  : Time_Us;
       Kind : Error_Kind)
    with Global  => null,
-        Depends => (Ctx => (Ctx, Kind, Now), Cbit => (Cbit, Ctx, Kind))
+        Depends => (Ctx => (Ctx, Kind, Now), Cbit => (Cbit, Ctx, Kind)),
+        Post    => Ctx.Own_Address = Ctx'Old.Own_Address
+                   and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
+                   and then Ctx.Log_Used >= Ctx'Old.Log_Used
+                   and then (for all I in 0 .. Ctx'Old.Log_Used - 1 => Ctx.Log (I) = Ctx'Old.Log (I))
    is
    begin
       if Kind = Err_Word_Count_Mismatch and then Ctx.Cbit_Attached then
@@ -300,7 +306,11 @@ is
 
    --  a word that belongs to the NEXT message is kept, not discarded
    procedure Replay_Word (Ctx : in out Rt_Context; Chan : Channel; Rec : Bus_Model_Types.Bus_Record)
-   with Global => null
+   with Global => null,
+        Post   => Ctx.Own_Address = Ctx'Old.Own_Address
+                  and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
+                  and then Ctx.Log = Ctx'Old.Log
+                  and then Ctx.Log_Used = Ctx'Old.Log_Used
    is
    begin
       Ctx.Replay_Record  := Rec;
@@ -315,7 +325,11 @@ is
       Chan : Channel;
       Rec  : out Bus_Model_Types.Bus_Record;
       Got  : out Boolean)
-   with Global => null
+   with Global => null,
+        Post   => Ctx.Own_Address = Ctx'Old.Own_Address
+                  and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
+                  and then Ctx.Log = Ctx'Old.Log
+                  and then Ctx.Log_Used = Ctx'Old.Log_Used
    is
    begin
       if Ctx.Replay_Valid and then Ctx.Replay_Channel = Chan then
@@ -329,7 +343,11 @@ is
 
    --  implements: LLR-1553-RT-008 (handler dispatch), LLR-1553-RT-013 (reset)
    procedure Execute_Mode (Ctx : in out Rt_Context; Data : Data_Word)
-   with Global => null
+   with Global => null,
+        Post   => Ctx.Own_Address = Ctx'Old.Own_Address
+                  and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
+                  and then Ctx.Log = Ctx'Old.Log
+                  and then Ctx.Log_Used = Ctx'Old.Log_Used
    is
       --  transmitter shutdown commands act on the bus the command did NOT arrive on
       Other : constant Channel := (if Ctx.Pending_Channel = A then B else A);
@@ -361,7 +379,11 @@ is
    --  word followed, so it is committed now (or the data-carrying mode command
    --  executed)
    procedure Commit_Received (Ctx : in out Rt_Context)
-   with Global => null
+   with Global => null,
+        Post   => Ctx.Own_Address = Ctx'Old.Own_Address
+                  and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
+                  and then Ctx.Log = Ctx'Old.Log
+                  and then Ctx.Log_Used = Ctx'Old.Log_Used
    is
    begin
       if Ctx.Pending_Is_Mode then
@@ -379,7 +401,11 @@ is
    --  implements: LLR-1553-RT-013. A message is over: honour a pending reset, else
    --  return to WAIT_COMMAND - or stay in FAIL_SAFE, which only a reset leaves
    procedure Finish_Message (Ctx : in out Rt_Context)
-   with Global => null
+   with Global => null,
+        Post   => Ctx.Own_Address = Ctx'Old.Own_Address
+                  and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
+                  and then Ctx.Log_Used = Ctx'Old.Log_Used
+                  and then Ctx.Log = Ctx'Old.Log
    is
    begin
       Ctx.Message_End_Time := 0;

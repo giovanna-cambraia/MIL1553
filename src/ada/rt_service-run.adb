@@ -27,6 +27,10 @@ is
       Cbit : in out Bit_Cbit.Cbit_Context;
       Ch  : Channel;
       Rec : Bus_Model_Types.Bus_Record)
+   with Post => Ctx.Own_Address = Ctx'Old.Own_Address
+                   and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
+                   and then Ctx.Log_Used >= Ctx'Old.Log_Used
+                   and then (for all I in 0 .. Ctx'Old.Log_Used - 1 => Ctx.Log (I) = Ctx'Old.Log (I))
    is
       Decoded : constant Mil1553_Word.Decoded_Word := Mil1553_Word.Classify (Rec.Syms);
       Cls     : constant Word_Class := Decoded.Class;
@@ -102,7 +106,11 @@ is
 
    procedure Step_Wait_Command
      (Ctx : in out Rt_Context; Bus : in out Bus_Model_Types.Context; Cbit : in out Bit_Cbit.Cbit_Context)
-   with Depends => (Ctx => (Ctx, Bus), Bus => (Ctx, Bus), Cbit => (Ctx, Bus, Cbit))
+   with Depends => (Ctx => (Ctx, Bus), Bus => (Ctx, Bus), Cbit => (Ctx, Bus, Cbit)),
+        Post    => Ctx.Own_Address = Ctx'Old.Own_Address
+                   and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
+                   and then Ctx.Log_Used >= Ctx'Old.Log_Used
+                   and then (for all I in 0 .. Ctx'Old.Log_Used - 1 => Ctx.Log (I) = Ctx'Old.Log (I))
    is
       Rec : Bus_Model_Types.Bus_Record;
       Got : Boolean;
@@ -118,7 +126,12 @@ is
    end Step_Wait_Command;
 
    --  implements: LLR-1553-RT-002, RT-008, RT-009, RT-011, RT-012
-   procedure Step_Validate (Ctx : in out Rt_Context) is
+   procedure Step_Validate (Ctx : in out Rt_Context)
+   with Post => Ctx.Own_Address = Ctx'Old.Own_Address
+                   and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
+                   and then Ctx.Log_Used >= Ctx'Old.Log_Used
+                   and then (for all I in 0 .. Ctx'Old.Log_Used - 1 => Ctx.Log (I) = Ctx'Old.Log (I))
+   is
    begin
       if Ctx.Pending_Transmission_Err then
          Ctx.State := RT_Error;                  --  defensive, as in the C
@@ -183,7 +196,11 @@ is
    --  implements: LLR-1553-RT-003, RT-007, RT-010
    procedure Step_Execute
      (Ctx : in out Rt_Context; Bus : in out Bus_Model_Types.Context; Cbit : in out Bit_Cbit.Cbit_Context)
-   with Depends => (Ctx => (Ctx, Bus), Bus => (Ctx, Bus), Cbit => (Ctx, Bus, Cbit))
+   with Depends => (Ctx => (Ctx, Bus), Bus => (Ctx, Bus), Cbit => (Ctx, Bus, Cbit)),
+        Post    => Ctx.Own_Address = Ctx'Old.Own_Address
+                   and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
+                   and then Ctx.Log_Used >= Ctx'Old.Log_Used
+                   and then (for all I in 0 .. Ctx'Old.Log_Used - 1 => Ctx.Log (I) = Ctx'Old.Log (I))
    is
       Chan : constant Channel := Ctx.Pending_Channel;
       Rec  : Bus_Model_Types.Bus_Record;
@@ -283,7 +300,11 @@ is
    --  implements: LLR-1553-RT-003, RT-005, RT-006, RT-009
    procedure Step_Respond
      (Ctx : in out Rt_Context; Bus : in out Bus_Model_Types.Context; Cbit : in out Bit_Cbit.Cbit_Context)
-   with Depends => (Ctx => (Ctx, Bus), Bus => (Ctx, Bus), Cbit => (Ctx, Bus, Cbit))
+   with Depends => (Ctx => (Ctx, Bus), Bus => (Ctx, Bus), Cbit => (Ctx, Bus, Cbit)),
+        Post    => Ctx.Own_Address = Ctx'Old.Own_Address
+                   and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
+                   and then Ctx.Log_Used >= Ctx'Old.Log_Used
+                   and then (for all I in 0 .. Ctx'Old.Log_Used - 1 => Ctx.Log (I) = Ctx'Old.Log (I))
    is
       Chan : constant Channel := Ctx.Pending_Channel;
       Extra : Bus_Model_Types.Bus_Record;
@@ -318,7 +339,12 @@ is
    end Step_Respond;
 
    --  implements: LLR-1553-RT-010 (transmission error), RT-011 (illegal command)
-   procedure Step_Error (Ctx : in out Rt_Context; Bus : in out Bus_Model_Types.Context) is
+   procedure Step_Error (Ctx : in out Rt_Context; Bus : in out Bus_Model_Types.Context)
+   with Post => Ctx.Own_Address = Ctx'Old.Own_Address
+                   and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
+                   and then Ctx.Log_Used >= Ctx'Old.Log_Used
+                   and then (for all I in 0 .. Ctx'Old.Log_Used - 1 => Ctx.Log (I) = Ctx'Old.Log (I))
+   is
    begin
       if Ctx.Pending_Transmission_Err then
          Ctx.Message_Error_Latched    := True;     --  transmit nothing
@@ -339,7 +365,12 @@ is
    end Step_Error;
 
    --  implements: LLR-1553-RT-012
-   procedure Step_Busy (Ctx : in out Rt_Context; Bus : in out Bus_Model_Types.Context) is
+   procedure Step_Busy (Ctx : in out Rt_Context; Bus : in out Bus_Model_Types.Context)
+   with Post => Ctx.Own_Address = Ctx'Old.Own_Address
+                   and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
+                   and then Ctx.Log_Used >= Ctx'Old.Log_Used
+                   and then (for all I in 0 .. Ctx'Old.Log_Used - 1 => Ctx.Log (I) = Ctx'Old.Log (I))
+   is
    begin
       if Ctx.Message_End_Time = 0 then
          Ctx.Message_End_Time := Ctx.Pending_Last_Word_End;

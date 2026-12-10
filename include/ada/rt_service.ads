@@ -194,7 +194,9 @@ is
           and then not Ctx.Commit_Pending
           and then not Ctx.Replay_Valid
           and then Ctx.Own_Address = Ctx'Old.Own_Address
-          and then Ctx.Log_Used = Ctx'Old.Log_Used;
+          and then Ctx.Log_Used = Ctx'Old.Log_Used
+          and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
+          and then Ctx.Log = Ctx'Old.Log;
 
    --  subsystem and BIT interface
    procedure Set_Busy (Ctx : in out Rt_Context; Busy : Boolean)
@@ -213,7 +215,8 @@ is
         Pre     => True,
         Post    => (if Fatal then Ctx.State = RT_Fail_Safe and then Ctx.Fail_Safe)
                    and then (if Set_Terminal then Ctx.Terminal_Flag)
-                   and then (if Set_Subsystem then Ctx.Subsystem_Flag);
+                   and then (if Set_Subsystem then Ctx.Subsystem_Flag)
+                   and then Ctx.Bit_Word = Ctx'Old.Bit_Word;
 
    --  implements: LLR-1553-BIT-008, LLR-1553-RT-006, LLR-1553-RT-008
    --  applies the current BIT state: Fail is fatal (TF and FAIL_SAFE), Degraded shows as the subsystem flag, Operational clears that indication (a
