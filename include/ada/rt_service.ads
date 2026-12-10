@@ -269,7 +269,6 @@ is
           Active = (Ctx'Old.State not in RT_Reset | RT_Idle)
           and then Ctx.Own_Address = Ctx'Old.Own_Address
           and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
-          and then Bus.Clock >= Bus'Old.Clock
           and then (for all C in Channel =>
                       (for all T in Terminal_Id =>
                          (if T /= Ctx.Own_Terminal then

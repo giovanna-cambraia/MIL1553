@@ -296,6 +296,7 @@ is
         Post   => Ctx.Sched = Ctx'Old.Sched
                   and then Ctx.State = Ctx'Old.State
                   and then Ctx.Log_Used = Ctx'Old.Log_Used
+                  and then Ctx.Log = Ctx'Old.Log
                   and then (for all C in Channel =>
                               (for all T in Terminal_Id =>
                                  (if T /= BC then
@@ -310,6 +311,7 @@ is
             pragma Loop_Invariant (Ctx.Sched = Ctx.Sched'Loop_Entry);
             pragma Loop_Invariant (Ctx.State = Ctx.State'Loop_Entry);
             pragma Loop_Invariant (Ctx.Log_Used = Ctx.Log_Used'Loop_Entry);
+            pragma Loop_Invariant (Ctx.Log = Ctx.Log'Loop_Entry);
             pragma Loop_Invariant
               (for all C in Channel =>
                  (for all T in Terminal_Id =>
@@ -323,6 +325,7 @@ is
          pragma Loop_Invariant (Ctx.Sched = Ctx.Sched'Loop_Entry);
          pragma Loop_Invariant (Ctx.State = Ctx.State'Loop_Entry);
          pragma Loop_Invariant (Ctx.Log_Used = Ctx.Log_Used'Loop_Entry);
+         pragma Loop_Invariant (Ctx.Log = Ctx.Log'Loop_Entry);
          pragma Loop_Invariant
            (for all C in Channel =>
               (for all T in Terminal_Id =>
@@ -441,6 +444,7 @@ is
         Post   => Ctx.Sched = Ctx'Old.Sched
                   and then Ctx.State = Ctx'Old.State
                   and then Ctx.Log_Used = Ctx'Old.Log_Used
+                  and then Ctx.Log = Ctx'Old.Log
                   and then (for all C in Channel =>
                               (for all T in Terminal_Id =>
                                  (if T /= BC then
@@ -465,6 +469,7 @@ is
         Post   => Ctx.Sched = Ctx'Old.Sched
                   and then Ctx.State = Ctx'Old.State
                   and then Ctx.Log_Used = Ctx'Old.Log_Used
+                  and then Ctx.Log = Ctx'Old.Log
    is
    begin
       Ctx.Response_Stage          := 0;
@@ -498,6 +503,7 @@ is
         Post   => Ctx.Sched = Ctx'Old.Sched
                   and then Ctx.State = Ctx'Old.State
                   and then Ctx.Log_Used = Ctx'Old.Log_Used
+                  and then Ctx.Log = Ctx'Old.Log
    is
       Culprit : constant RT_Address :=
         (if E.Kind = RT_To_RT and then Ctx.Response_Stage /= 2 then E.Address_2 else E.Address);
@@ -513,6 +519,7 @@ is
         Post   => Ctx.Sched = Ctx'Old.Sched
                   and then Ctx.State = BC_Minor_Frame
                   and then Ctx.Log_Used = Ctx'Old.Log_Used
+                  and then Ctx.Log = Ctx'Old.Log
    is
    begin
       Ctx.Consecutive_Fails (Ctx.Current_Message_Bus) := 0;

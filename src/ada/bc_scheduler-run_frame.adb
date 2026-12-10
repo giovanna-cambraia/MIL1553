@@ -22,6 +22,8 @@ is
    --  implements: LLR-1553-BC-010 (MAJOR_FRAME): a new major frame starts, nothing issued, nothing failed
    procedure Step_Major_Frame (Ctx : in out Bc_Context; Bus : Bus_Model_Types.Context)
      with Post => Ctx.Sched = Ctx'Old.Sched
+                   and then Ctx.Log_Used = Ctx'Old.Log_Used
+                   and then Ctx.Log = Ctx'Old.Log
    is
    begin
       Ctx.Entry_Issued         := (others => False);
@@ -35,6 +37,8 @@ is
    --  implements: LLR-1553-BC-010 (DEGRADED): continue on the remaining capability; Degraded_Indication stays sticky
    procedure Step_Degraded (Ctx : in out Bc_Context)
      with Post => Ctx.Sched = Ctx'Old.Sched
+                   and then Ctx.Log_Used = Ctx'Old.Log_Used
+                   and then Ctx.Log = Ctx'Old.Log
    is
    begin
       Ctx.State := BC_Major_Frame;
@@ -45,6 +49,8 @@ is
    --  minor frame (or the next major frame)
    procedure Step_Minor_Frame (Ctx : in out Bc_Context; Bus : in out Bus_Model_Types.Context)
      with Post => Ctx.Sched = Ctx'Old.Sched
+                   and then Ctx.Log_Used = Ctx'Old.Log_Used
+                   and then Ctx.Log = Ctx'Old.Log
                    and then (for all C in Channel =>
                                (for all T in Terminal_Id =>
                                   (if T /= BC then
@@ -114,6 +120,9 @@ is
      (Ctx : in out Bc_Context; Bus : in out Bus_Model_Types.Context; Cbit : in out Bit_Cbit.Cbit_Context)
    with Depends => (Ctx => (Ctx, Bus), Bus => (Ctx, Bus), Cbit => (Ctx, Bus, Cbit)),
         Post    => Ctx.Sched = Ctx'Old.Sched
+                   and then Ctx.Log_Used >= Ctx'Old.Log_Used
+                   and then (for all I in 0 .. Ctx'Old.Log_Used - 1 => Ctx.Log (I) = Ctx'Old.Log (I))
+                   and then (if not Ctx'Old.Cbit_Attached then Cbit = Cbit'Old)
                    and then (for all C in Channel =>
                                (for all T in Terminal_Id =>
                                   (if T /= BC then
@@ -251,6 +260,8 @@ is
    --  implements: LLR-1553-REDUN-001 .. REDUN-003
    procedure Step_Timeout (Ctx : in out Bc_Context; Bus : Bus_Model_Types.Context)
      with Post => Ctx.Sched = Ctx'Old.Sched
+                   and then Ctx.Log_Used = Ctx'Old.Log_Used
+                   and then Ctx.Log = Ctx'Old.Log
    is
       Chan : constant Channel := Ctx.Current_Message_Bus;
       E    : constant Schedule_Entry := Ctx.Sched.Entries (Ctx.Snapshot_Index);
@@ -283,6 +294,8 @@ is
    --  implements: LLR-1553-REDUN-001: the one retry, on the other channel
    procedure Step_Failover (Ctx : in out Bc_Context; Bus : in out Bus_Model_Types.Context)
      with Post => Ctx.Sched = Ctx'Old.Sched
+                   and then Ctx.Log_Used = Ctx'Old.Log_Used
+                   and then Ctx.Log = Ctx'Old.Log
                    and then (for all C in Channel =>
                                (for all T in Terminal_Id =>
                                   (if T /= BC then
