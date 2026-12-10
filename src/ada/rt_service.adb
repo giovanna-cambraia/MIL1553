@@ -311,6 +311,7 @@ is
                   and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
                   and then Ctx.Log = Ctx'Old.Log
                   and then Ctx.Log_Used = Ctx'Old.Log_Used
+                  and then Ctx.Log_Used = Ctx'Old.Log_Used
    is
    begin
       Ctx.Replay_Record  := Rec;
@@ -330,6 +331,7 @@ is
                   and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
                   and then Ctx.Log = Ctx'Old.Log
                   and then Ctx.Log_Used = Ctx'Old.Log_Used
+                  and then Ctx.Log_Used = Ctx'Old.Log_Used
    is
    begin
       if Ctx.Replay_Valid and then Ctx.Replay_Channel = Chan then
@@ -347,6 +349,7 @@ is
         Post   => Ctx.Own_Address = Ctx'Old.Own_Address
                   and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
                   and then Ctx.Log = Ctx'Old.Log
+                  and then Ctx.Log_Used = Ctx'Old.Log_Used
                   and then Ctx.Log_Used = Ctx'Old.Log_Used
    is
       --  transmitter shutdown commands act on the bus the command did NOT arrive on
@@ -384,6 +387,7 @@ is
                   and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
                   and then Ctx.Log = Ctx'Old.Log
                   and then Ctx.Log_Used = Ctx'Old.Log_Used
+                  and then Ctx.Log_Used = Ctx'Old.Log_Used
    is
    begin
       if Ctx.Pending_Is_Mode then
@@ -406,6 +410,9 @@ is
                   and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
                   and then Ctx.Log_Used = Ctx'Old.Log_Used
                   and then Ctx.Log = Ctx'Old.Log
+                  and then Ctx.Log_Used = Ctx'Old.Log_Used
+                  and then Ctx.Log = Ctx'Old.Log
+                  and then Ctx.Log_Used = Ctx'Old.Log_Used
    is
    begin
       Ctx.Message_End_Time := 0;

@@ -22,27 +22,37 @@ is
    --  WAIT_COMMAND / FAIL_SAFE: handle one word that has already been read
    --  implements: LLR-1553-RT-001, RT-006, RT-009, RT-010, RT-013
    procedure Handle_Command_Word
-     (Ctx : in out Rt_Context;
-      Bus : Bus_Model_Types.Context;
+     (Ctx  : in out Rt_Context;
+      Bus  : Bus_Model_Types.Context;
       Cbit : in out Bit_Cbit.Cbit_Context;
-      Ch  : Channel;
-      Rec : Bus_Model_Types.Bus_Record)
-   with Post => Ctx.Own_Address = Ctx'Old.Own_Address
-                   and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
-                   and then Ctx.Log_Used >= Ctx'Old.Log_Used
-                   and then (for all I in 0 .. Ctx'Old.Log_Used - 1 => Ctx.Log (I) = Ctx'Old.Log (I))
+      Ch   : Channel;
+      Rec  : Bus_Model_Types.Bus_Record)
+   with
+     Depends => (Ctx =>(Ctx, Bus, Ch, Rec), Cbit =>(Cbit, Ctx, Ch, Rec)),
+     Post    =>
+       Ctx.Own_Address = Ctx'Old.Own_Address
+       and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
+       and then Ctx.Log_Used >= Ctx'Old.Log_Used
+       and then
+         (for all I in 0 .. Ctx'Old.Log_Used - 1 =>
+            Ctx.Log (I) = Ctx'Old.Log (I))
    is
-      Decoded : constant Mil1553_Word.Decoded_Word := Mil1553_Word.Classify (Rec.Syms);
-      Cls     : constant Word_Class := Decoded.Class;
-      Cmd     : constant Command_Fields := Mil1553_Word.Unpack_Command (Decoded.Field);
+      Decoded       : constant Mil1553_Word.Decoded_Word :=
+        Mil1553_Word.Classify (Rec.Syms);
+      Cls           : constant Word_Class := Decoded.Class;
+      Cmd           : constant Command_Fields :=
+        Mil1553_Word.Unpack_Command (Decoded.Field);
       Was_Fail_Safe : constant Boolean := Ctx.State = RT_Fail_Safe;
 
       --  a VALID data-sync word is never a command candidate (IBIT patterns of
       --  other terminals); a corrupted sync still takes the error path
-      Candidate : constant Boolean := Cls /= Valid or else Decoded.Sync = Command_Status;
+      Candidate : constant Boolean :=
+        Cls /= Valid or else Decoded.Sync = Command_Status;
       To_Me     : constant Boolean :=
         Candidate
-        and then (Cmd.Address = Ctx.Own_Address or else Cmd.Address = RT_Addr_Broadcast);
+        and then
+          (Cmd.Address = Ctx.Own_Address
+           or else Cmd.Address = RT_Addr_Broadcast);
    begin
       if Ctx.Cbit_Attached then
          Bit_Cbit.Record_Word (Cbit, Ch, Cls);
@@ -50,28 +60,32 @@ is
 
       if not To_Me then
          return;                                  --  silently ignored, RT-001
+
       end if;
 
-      Ctx.Pending_Channel      := Ch;
-      Ctx.Pending_Cmd          := Cmd;
+      Ctx.Pending_Channel := Ch;
+      Ctx.Pending_Cmd := Cmd;
       Ctx.Pending_Last_Word_End := Rec.Timestamp + Word_Time_Us;
 
       if Cls = Valid then
-         Ctx.Last_Command   := Ctx.Latest_Command;     --  mode 18 returns the one before this
+         Ctx.Last_Command :=
+           Ctx.Latest_Command;     --  mode 18 returns the one before this
          Ctx.Latest_Command := Decoded.Field;
       end if;
 
       Ctx.Pending_Is_Broadcast := Cmd.Address = RT_Addr_Broadcast;
-      Ctx.Pending_Is_Mode      := Cmd.Sub = 0 or else Cmd.Sub = 31;
-      Ctx.Pending_Is_RT_To_RT  := False;
+      Ctx.Pending_Is_Mode := Cmd.Sub = 0 or else Cmd.Sub = 31;
+      Ctx.Pending_Is_RT_To_RT := False;
       Ctx.Pending_Status_Pending := False;
 
       --  RT-006: ME/BCR clear on the next valid command, except for transmit-status
       --  and transmit-last-command, which must report the status as it stands
       declare
-         Handler : constant Mode_Handler := Mode_Table (Cmd.Word_Count_Raw).Handler;
+         Handler   : constant Mode_Handler :=
+           Mode_Table (Cmd.Word_Count_Raw).Handler;
          Preserves : constant Boolean :=
-           Ctx.Pending_Is_Mode and then Handler in Mode_Tx_Status | Mode_Tx_Last_Command;
+           Ctx.Pending_Is_Mode
+           and then Handler in Mode_Tx_Status | Mode_Tx_Last_Command;
       begin
          if Cls = Valid and then not Preserves then
             Ctx.Message_Error_Latched := False;
@@ -90,8 +104,8 @@ is
          Ctx.Pending_Transmission_Err := False;
          if Was_Fail_Safe then
             --  RT-013: TF-only status, nothing executed except a reset
-            Ctx.State                := RT_Respond;
-            Ctx.Message_End_Time     := Ctx.Pending_Last_Word_End;
+            Ctx.State := RT_Respond;
+            Ctx.Message_End_Time := Ctx.Pending_Last_Word_End;
             Ctx.Pending_Data_To_Send := 0;
             if Ctx.Pending_Is_Mode
               and then Mode_Table (Cmd.Word_Count_Raw).Handler = Mode_Reset
@@ -105,12 +119,18 @@ is
    end Handle_Command_Word;
 
    procedure Step_Wait_Command
-     (Ctx : in out Rt_Context; Bus : in out Bus_Model_Types.Context; Cbit : in out Bit_Cbit.Cbit_Context)
-   with Depends => (Ctx => (Ctx, Bus), Bus => (Ctx, Bus), Cbit => (Ctx, Bus, Cbit)),
-        Post    => Ctx.Own_Address = Ctx'Old.Own_Address
-                   and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
-                   and then Ctx.Log_Used >= Ctx'Old.Log_Used
-                   and then (for all I in 0 .. Ctx'Old.Log_Used - 1 => Ctx.Log (I) = Ctx'Old.Log (I))
+     (Ctx  : in out Rt_Context;
+      Bus  : in out Bus_Model_Types.Context;
+      Cbit : in out Bit_Cbit.Cbit_Context)
+   with
+     Depends => (Ctx =>(Ctx, Bus), Bus =>(Ctx, Bus), Cbit =>(Ctx, Bus, Cbit)),
+     Post    =>
+       Ctx.Own_Address = Ctx'Old.Own_Address
+       and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
+       and then Ctx.Log_Used >= Ctx'Old.Log_Used
+       and then
+         (for all I in 0 .. Ctx'Old.Log_Used - 1 =>
+            Ctx.Log (I) = Ctx'Old.Log (I))
    is
       Rec : Bus_Model_Types.Bus_Record;
       Got : Boolean;
@@ -127,24 +147,32 @@ is
 
    --  implements: LLR-1553-RT-002, RT-008, RT-009, RT-011, RT-012
    procedure Step_Validate (Ctx : in out Rt_Context)
-   with Post => Ctx.Own_Address = Ctx'Old.Own_Address
-                   and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
-                   and then Ctx.Log_Used >= Ctx'Old.Log_Used
-                   and then (for all I in 0 .. Ctx'Old.Log_Used - 1 => Ctx.Log (I) = Ctx'Old.Log (I))
+   with
+     Post =>
+       Ctx.Own_Address = Ctx'Old.Own_Address
+       and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
+       and then Ctx.Log_Used >= Ctx'Old.Log_Used
+       and then
+         (for all I in 0 .. Ctx'Old.Log_Used - 1 =>
+            Ctx.Log (I) = Ctx'Old.Log (I))
    is
    begin
       if Ctx.Pending_Transmission_Err then
          Ctx.State := RT_Error;                  --  defensive, as in the C
       elsif Ctx.Subsystem_Busy then
-         Ctx.State := RT_Busy;                   --  RT-012: busy takes precedence
-      elsif Ctx.Pending_Is_Broadcast and then not Ctx.Pending_Is_Mode
+         Ctx.State :=
+           RT_Busy;                   --  RT-012: busy takes precedence
+      elsif Ctx.Pending_Is_Broadcast
+        and then not Ctx.Pending_Is_Mode
         and then Ctx.Pending_Cmd.Direction = Transmit
       then
-         Ctx.Pending_Validation := Illegal_Direction;     --  a broadcast cannot ask for data
+         Ctx.Pending_Validation :=
+           Illegal_Direction;     --  a broadcast cannot ask for data
          Ctx.State := RT_Error;
       elsif Ctx.Pending_Is_Mode then
          declare
-            M : constant Mode_Entry := Mode_Table (Ctx.Pending_Cmd.Word_Count_Raw);
+            M : constant Mode_Entry :=
+              Mode_Table (Ctx.Pending_Cmd.Word_Count_Raw);
          begin
             if not M.Supported then
                Ctx.Pending_Validation := Illegal_Subaddress;
@@ -155,18 +183,24 @@ is
                Ctx.State := RT_Execute;
             else
                Ctx.Pending_Data_Expected := 0;
-               Ctx.Pending_Data_To_Send  := (if M.Has_Data_Word and then not M.Data_From_BC then 1 else 0);
+               Ctx.Pending_Data_To_Send :=
+                 (if M.Has_Data_Word and then not M.Data_From_BC
+                  then 1
+                  else 0);
                Execute_Mode (Ctx, 0);
                Ctx.State := RT_Execute;
             end if;
          end;
       else
          declare
-            Cfg   : constant Subaddr_Config := Ctx.Configs (Ctx.Pending_Cmd.Sub);
-            Count : constant Valid_Data_Word_Count :=
+            Cfg          : constant Subaddr_Config :=
+              Ctx.Configs (Ctx.Pending_Cmd.Sub);
+            Count        : constant Valid_Data_Word_Count :=
               Mil1553_Word.Decode_Word_Count (Ctx.Pending_Cmd.Word_Count_Raw);
             Direction_Ok : constant Boolean :=
-              (if Ctx.Pending_Cmd.Direction = Receive then Cfg.Allow_Receive else Cfg.Allow_Transmit);
+              (if Ctx.Pending_Cmd.Direction = Receive
+               then Cfg.Allow_Receive
+               else Cfg.Allow_Transmit);
          begin
             if not Cfg.Enabled then
                Ctx.Pending_Validation := Illegal_Subaddress;
@@ -174,7 +208,8 @@ is
             elsif not Direction_Ok then
                Ctx.Pending_Validation := Illegal_Direction;
                Ctx.State := RT_Error;
-            elsif Count < Cfg.Min_Word_Count or else Count > Cfg.Max_Word_Count then
+            elsif Count < Cfg.Min_Word_Count or else Count > Cfg.Max_Word_Count
+            then
                Ctx.Pending_Validation := Illegal_Word_Count;
                Ctx.State := RT_Error;
             else
@@ -182,10 +217,10 @@ is
                if Ctx.Pending_Cmd.Direction = Receive then
                   Ctx.Pending_Data_Expected := Count;
                   Ctx.Pending_Data_Received := 0;
-                  Ctx.Pending_Data_To_Send  := 0;
+                  Ctx.Pending_Data_To_Send := 0;
                else
                   Ctx.Pending_Data_Expected := 0;
-                  Ctx.Pending_Data_To_Send  := Count;
+                  Ctx.Pending_Data_To_Send := Count;
                end if;
                Ctx.State := RT_Execute;
             end if;
@@ -195,12 +230,18 @@ is
 
    --  implements: LLR-1553-RT-003, RT-007, RT-010
    procedure Step_Execute
-     (Ctx : in out Rt_Context; Bus : in out Bus_Model_Types.Context; Cbit : in out Bit_Cbit.Cbit_Context)
-   with Depends => (Ctx => (Ctx, Bus), Bus => (Ctx, Bus), Cbit => (Ctx, Bus, Cbit)),
-        Post    => Ctx.Own_Address = Ctx'Old.Own_Address
-                   and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
-                   and then Ctx.Log_Used >= Ctx'Old.Log_Used
-                   and then (for all I in 0 .. Ctx'Old.Log_Used - 1 => Ctx.Log (I) = Ctx'Old.Log (I))
+     (Ctx  : in out Rt_Context;
+      Bus  : in out Bus_Model_Types.Context;
+      Cbit : in out Bit_Cbit.Cbit_Context)
+   with
+     Depends => (Ctx =>(Ctx, Bus), Bus =>(Ctx, Bus), Cbit =>(Ctx, Bus, Cbit)),
+     Post    =>
+       Ctx.Own_Address = Ctx'Old.Own_Address
+       and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
+       and then Ctx.Log_Used >= Ctx'Old.Log_Used
+       and then
+         (for all I in 0 .. Ctx'Old.Log_Used - 1 =>
+            Ctx.Log (I) = Ctx'Old.Log (I))
    is
       Chan : constant Channel := Ctx.Pending_Channel;
       Rec  : Bus_Model_Types.Bus_Record;
@@ -218,7 +259,8 @@ is
 
       if Got then
          declare
-            Decoded : constant Mil1553_Word.Decoded_Word := Mil1553_Word.Classify (Rec.Syms);
+            Decoded : constant Mil1553_Word.Decoded_Word :=
+              Mil1553_Word.Classify (Rec.Syms);
             Cls     : constant Word_Class := Decoded.Class;
          begin
             if Ctx.Cbit_Attached then
@@ -228,17 +270,24 @@ is
             Ctx.Pending_Last_Word_End := Rec.Timestamp + Word_Time_Us;
 
             if Cls /= Valid then
-               Fail_Message (Ctx, Cbit, Now, To_Kind (Cls));      --  any word error discards the message
+               Fail_Message
+                 (Ctx,
+                  Cbit,
+                  Now,
+                  To_Kind (Cls));      --  any word error discards the message
 
-            elsif Ctx.Pending_Is_RT_To_RT and then Ctx.Pending_Status_Pending then
+            elsif Ctx.Pending_Is_RT_To_RT and then Ctx.Pending_Status_Pending
+            then
                --  RT-007: the next word must be the transmitting RT's status
                declare
-                  Xmit : constant Status_Fields := Mil1553_Word.Unpack_Status (Decoded.Field);
+                  Xmit : constant Status_Fields :=
+                    Mil1553_Word.Unpack_Status (Decoded.Field);
                begin
                   if Decoded.Sync /= Command_Status then
                      Fail_Message (Ctx, Cbit, Now, Err_Word_Count_Mismatch);
                   elsif Xmit.Address /= Ctx.Pending_Xmit_Address then
-                     Fail_Message (Ctx, Cbit, Now, Err_Status_Address_Mismatch);
+                     Fail_Message
+                       (Ctx, Cbit, Now, Err_Status_Address_Mismatch);
                   elsif Xmit.Message_Error then
                      Fail_Message (Ctx, Cbit, Now, Err_Status_ME);
                   else
@@ -250,7 +299,8 @@ is
                --  command-sync word where data was expected: legitimate only as the
                --  paired transmit command of an RT-to-RT message, else the message is short
                declare
-                  Paired : constant Command_Fields := Mil1553_Word.Unpack_Command (Decoded.Field);
+                  Paired : constant Command_Fields :=
+                    Mil1553_Word.Unpack_Command (Decoded.Field);
                begin
                   if Ctx.Pending_Data_Received = 0
                     and then not Ctx.Pending_Is_Mode
@@ -260,53 +310,72 @@ is
                     and then Paired.Address <= RT_Addr_Max
                     and then Paired.Address /= Ctx.Own_Address
                   then
-                     Ctx.Pending_Is_RT_To_RT    := True;
+                     Ctx.Pending_Is_RT_To_RT := True;
                      Ctx.Pending_Status_Pending := True;
-                     Ctx.Pending_Xmit_Address   := Paired.Address;
-                     Ctx.Pending_Wait_Start     := Now;
+                     Ctx.Pending_Xmit_Address := Paired.Address;
+                     Ctx.Pending_Wait_Start := Now;
                   else
                      Fail_Message (Ctx, Cbit, Now, Err_Word_Count_Mismatch);
-                     Replay_Word (Ctx, Chan, Rec);      --  the new command gets its own turn
+                     Replay_Word
+                       (Ctx,
+                        Chan,
+                        Rec);      --  the new command gets its own turn
                   end if;
                end;
 
             else
                --  data word: staged, committed only when the response goes out (RT-003)
                if Ctx.Pending_Data_Received < Max_Data_Words then
-                  Ctx.Staging (Ctx.Pending_Data_Received) := Mil1553_Word.Unpack_Data (Decoded.Field);
+                  Ctx.Staging (Ctx.Pending_Data_Received) :=
+                    Mil1553_Word.Unpack_Data (Decoded.Field);
                   Ctx.Pending_Data_Received := Ctx.Pending_Data_Received + 1;
                end if;
 
                if Ctx.Pending_Data_Received = Ctx.Pending_Data_Expected then
-                  Ctx.Commit_Pending   := True;
+                  Ctx.Commit_Pending := True;
                   Ctx.Message_End_Time := Ctx.Pending_Last_Word_End;
                   Ctx.State := RT_Respond;
                end if;
             end if;
          end;
 
-      elsif Ctx.Pending_Is_RT_To_RT and then Ctx.Pending_Status_Pending
+      elsif Ctx.Pending_Is_RT_To_RT
+        and then Ctx.Pending_Status_Pending
         and then Now - Ctx.Pending_Wait_Start >= T_No_Response_Us
       then
-         Fail_Message (Ctx, Cbit, Now, Err_No_Response);       --  transmitting RT never answered
+         Fail_Message
+           (Ctx,
+            Cbit,
+            Now,
+            Err_No_Response);       --  transmitting RT never answered
 
       elsif not Ctx.Pending_Status_Pending
         and then Now - Ctx.Pending_Last_Word_End >= T_Gap_Min_Us
       then
-         Fail_Message (Ctx, Cbit, Now, Err_Word_Count_Mismatch);   --  gap with words still owed
+         Fail_Message
+           (Ctx,
+            Cbit,
+            Now,
+            Err_Word_Count_Mismatch);   --  gap with words still owed
       end if;
    end Step_Execute;
 
    --  implements: LLR-1553-RT-003, RT-005, RT-006, RT-009
    procedure Step_Respond
-     (Ctx : in out Rt_Context; Bus : in out Bus_Model_Types.Context; Cbit : in out Bit_Cbit.Cbit_Context)
-   with Depends => (Ctx => (Ctx, Bus), Bus => (Ctx, Bus), Cbit => (Ctx, Bus, Cbit)),
-        Post    => Ctx.Own_Address = Ctx'Old.Own_Address
-                   and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
-                   and then Ctx.Log_Used >= Ctx'Old.Log_Used
-                   and then (for all I in 0 .. Ctx'Old.Log_Used - 1 => Ctx.Log (I) = Ctx'Old.Log (I))
+     (Ctx  : in out Rt_Context;
+      Bus  : in out Bus_Model_Types.Context;
+      Cbit : in out Bit_Cbit.Cbit_Context)
+   with
+     Depends => (Ctx =>(Ctx, Bus), Bus =>(Ctx, Bus), Cbit =>(Ctx, Bus, Cbit)),
+     Post    =>
+       Ctx.Own_Address = Ctx'Old.Own_Address
+       and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
+       and then Ctx.Log_Used >= Ctx'Old.Log_Used
+       and then
+         (for all I in 0 .. Ctx'Old.Log_Used - 1 =>
+            Ctx.Log (I) = Ctx'Old.Log (I))
    is
-      Chan : constant Channel := Ctx.Pending_Channel;
+      Chan  : constant Channel := Ctx.Pending_Channel;
       Extra : Bus_Model_Types.Bus_Record;
       Got   : Boolean;
    begin
@@ -315,15 +384,18 @@ is
          Next_Word (Ctx, Bus, Chan, Extra, Got);
          if Got then
             if Extra.Timestamp < Ctx.Pending_Last_Word_End + T_Gap_Min_Us then
-               Fail_Message (Ctx, Cbit, Bus_Model.Now_Us (Bus), Err_Word_Count_Mismatch);
+               Fail_Message
+                 (Ctx, Cbit, Bus_Model.Now_Us (Bus), Err_Word_Count_Mismatch);
                return;
             end if;
             Replay_Word (Ctx, Chan, Extra);
          end if;
       end if;
 
-      if Bus_Model.Now_Us (Bus) - Ctx.Message_End_Time < Time_Us (Ctx.Delay_Us) then
+      if Bus_Model.Now_Us (Bus) - Ctx.Message_End_Time < Time_Us (Ctx.Delay_Us)
+      then
          return;                                   --  still inside the response delay
+
       end if;
 
       if Ctx.Commit_Pending then
@@ -332,6 +404,7 @@ is
 
       if Ctx.Pending_Is_Broadcast then
          Ctx.Broadcast_Received_Latched := True;   --  never answered, RT-009
+
       else
          Build_And_Send_Status (Ctx, Bus, False, Ctx.Pending_Data_To_Send);
       end if;
@@ -339,22 +412,29 @@ is
    end Step_Respond;
 
    --  implements: LLR-1553-RT-010 (transmission error), RT-011 (illegal command)
-   procedure Step_Error (Ctx : in out Rt_Context; Bus : in out Bus_Model_Types.Context)
-   with Post => Ctx.Own_Address = Ctx'Old.Own_Address
-                   and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
-                   and then Ctx.Log_Used >= Ctx'Old.Log_Used
-                   and then (for all I in 0 .. Ctx'Old.Log_Used - 1 => Ctx.Log (I) = Ctx'Old.Log (I))
+   procedure Step_Error
+     (Ctx : in out Rt_Context; Bus : in out Bus_Model_Types.Context)
+   with
+     Post =>
+       Ctx.Own_Address = Ctx'Old.Own_Address
+       and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
+       and then Ctx.Log_Used >= Ctx'Old.Log_Used
+       and then
+         (for all I in 0 .. Ctx'Old.Log_Used - 1 =>
+            Ctx.Log (I) = Ctx'Old.Log (I))
    is
    begin
       if Ctx.Pending_Transmission_Err then
-         Ctx.Message_Error_Latched    := True;     --  transmit nothing
+         Ctx.Message_Error_Latched := True;     --  transmit nothing
          Ctx.Pending_Transmission_Err := False;
          Finish_Message (Ctx);
       else
          if Ctx.Message_End_Time = 0 then
             Ctx.Message_End_Time := Ctx.Pending_Last_Word_End;
          end if;
-         if Bus_Model.Now_Us (Bus) - Ctx.Message_End_Time >= Time_Us (Ctx.Delay_Us) then
+         if Bus_Model.Now_Us (Bus) - Ctx.Message_End_Time
+           >= Time_Us (Ctx.Delay_Us)
+         then
             Ctx.Message_Error_Latched := True;
             if not Ctx.Pending_Is_Broadcast then
                Build_And_Send_Status (Ctx, Bus, True, 0);
@@ -365,17 +445,24 @@ is
    end Step_Error;
 
    --  implements: LLR-1553-RT-012
-   procedure Step_Busy (Ctx : in out Rt_Context; Bus : in out Bus_Model_Types.Context)
-   with Post => Ctx.Own_Address = Ctx'Old.Own_Address
-                   and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
-                   and then Ctx.Log_Used >= Ctx'Old.Log_Used
-                   and then (for all I in 0 .. Ctx'Old.Log_Used - 1 => Ctx.Log (I) = Ctx'Old.Log (I))
+   procedure Step_Busy
+     (Ctx : in out Rt_Context; Bus : in out Bus_Model_Types.Context)
+   with
+     Post =>
+       Ctx.Own_Address = Ctx'Old.Own_Address
+       and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
+       and then Ctx.Log_Used >= Ctx'Old.Log_Used
+       and then
+         (for all I in 0 .. Ctx'Old.Log_Used - 1 =>
+            Ctx.Log (I) = Ctx'Old.Log (I))
    is
    begin
       if Ctx.Message_End_Time = 0 then
          Ctx.Message_End_Time := Ctx.Pending_Last_Word_End;
       end if;
-      if Bus_Model.Now_Us (Bus) - Ctx.Message_End_Time >= Time_Us (Ctx.Delay_Us) then
+      if Bus_Model.Now_Us (Bus) - Ctx.Message_End_Time
+        >= Time_Us (Ctx.Delay_Us)
+      then
          if not Ctx.Pending_Is_Broadcast then
             Build_And_Send_Status (Ctx, Bus, True, 0);
          end if;
@@ -391,17 +478,33 @@ begin
    end if;
 
    if Ctx.Cbit_Attached then
-      Bit_Cbit.Tick (Cbit, Bus_Model.Now_Us (Bus));              --  tick first, then kick (BIT-006)
+      Bit_Cbit.Tick
+        (Cbit,
+         Bus_Model.Now_Us
+           (Bus));              --  tick first, then kick (BIT-006)
       Bit_Cbit.Watchdog_Kick (Cbit, Bus_Model.Now_Us (Bus));
    end if;
 
    case Ctx.State is
-      when RT_Wait_Command | RT_Fail_Safe => Step_Wait_Command (Ctx, Bus, Cbit);
-      when RT_Validate                    => Step_Validate (Ctx);
-      when RT_Execute                     => Step_Execute (Ctx, Bus, Cbit);
-      when RT_Respond                     => Step_Respond (Ctx, Bus, Cbit);
-      when RT_Error                       => Step_Error (Ctx, Bus);
-      when RT_Busy                        => Step_Busy (Ctx, Bus);
-      when RT_Reset | RT_Idle             => null;
+      when RT_Wait_Command | RT_Fail_Safe =>
+         Step_Wait_Command (Ctx, Bus, Cbit);
+
+      when RT_Validate                    =>
+         Step_Validate (Ctx);
+
+      when RT_Execute                     =>
+         Step_Execute (Ctx, Bus, Cbit);
+
+      when RT_Respond                     =>
+         Step_Respond (Ctx, Bus, Cbit);
+
+      when RT_Error                       =>
+         Step_Error (Ctx, Bus);
+
+      when RT_Busy                        =>
+         Step_Busy (Ctx, Bus);
+
+      when RT_Reset | RT_Idle             =>
+         null;
    end case;
 end Run;
