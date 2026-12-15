@@ -14,6 +14,8 @@ with Mil1553_Word;
 package body Rt_Service
   with SPARK_Mode => On
 is
+   use type Bus_Model_Types.Cursors;
+
 
    --  mode command table, per design/mode_code_table.md (LLR-1553-RT-008)
    type Mode_Handler is
@@ -194,6 +196,7 @@ is
           and then Ctx.State = Ctx'Old.State
           and then Ctx.Own_Address = Ctx'Old.Own_Address
           and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
+          and then Ctx.Cbit_Attached = Ctx'Old.Cbit_Attached
    is
    begin
       if Ctx.Log_Used < Error_Log_Capacity then
@@ -209,7 +212,9 @@ is
    --  that channel has been shut down (mode codes 4/5), and lets the word time pass
    procedure Transmit_Word
      (Ctx : Rt_Context; Bus : in out Bus_Model_Types.Context; Syms : Symbols)
-   with Global => null
+   with Global => null,
+        Post   => Bus.Read_Count = Bus'Old.Read_Count
+                  and then Bus.Loopback_Count = Bus'Old.Loopback_Count
    is
       Sent : Boolean;
    begin
@@ -243,7 +248,9 @@ is
       Bus           : in out Bus_Model_Types.Context;
       Suppress_Data : Boolean;
       Data_Count    : Data_Word_Count)
-   with Global => null
+   with Global => null,
+        Post   => Bus.Read_Count = Bus'Old.Read_Count
+                  and then Bus.Loopback_Count = Bus'Old.Loopback_Count
    is
       Status : constant Status_Fields :=
         (Address            => Ctx.Own_Address,
@@ -274,6 +281,8 @@ is
                Mil1553_Word.Pack_Data (Value, Syms);
                Transmit_Word (Ctx, Bus, Syms);
             end;
+            pragma Loop_Invariant (Bus.Read_Count = Bus.Read_Count'Loop_Entry);
+            pragma Loop_Invariant (Bus.Loopback_Count = Bus.Loopback_Count'Loop_Entry);
          end loop;
       end if;
    end Build_And_Send_Status;
@@ -290,8 +299,10 @@ is
         Depends => (Ctx => (Ctx, Kind, Now), Cbit => (Cbit, Ctx, Kind)),
         Post    => Ctx.Own_Address = Ctx'Old.Own_Address
                    and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
+                   and then Ctx.Cbit_Attached = Ctx'Old.Cbit_Attached
                    and then Ctx.Log_Used >= Ctx'Old.Log_Used
                    and then (for all I in 0 .. Ctx'Old.Log_Used - 1 => Ctx.Log (I) = Ctx'Old.Log (I))
+                   and then (if not Ctx'Old.Cbit_Attached then Cbit = Cbit'Old)
    is
    begin
       if Kind = Err_Word_Count_Mismatch and then Ctx.Cbit_Attached then
@@ -309,6 +320,7 @@ is
    with Global => null,
         Post   => Ctx.Own_Address = Ctx'Old.Own_Address
                   and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
+                  and then Ctx.Cbit_Attached = Ctx'Old.Cbit_Attached
                   and then Ctx.Log = Ctx'Old.Log
                   and then Ctx.Log_Used = Ctx'Old.Log_Used
                   and then Ctx.Log_Used = Ctx'Old.Log_Used
@@ -329,8 +341,14 @@ is
    with Global => null,
         Post   => Ctx.Own_Address = Ctx'Old.Own_Address
                   and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
+                  and then Ctx.Cbit_Attached = Ctx'Old.Cbit_Attached
                   and then Ctx.Log = Ctx'Old.Log
                   and then Ctx.Log_Used = Ctx'Old.Log_Used
+                  and then (for all C in Channel =>
+                              (for all T in Terminal_Id =>
+                                 (if T /= Ctx'Old.Own_Terminal then
+                                    Bus.Read_Count (C, T) = Bus'Old.Read_Count (C, T)
+                                    and then Bus.Loopback_Count (C, T) = Bus'Old.Loopback_Count (C, T))))
                   and then Ctx.Log_Used = Ctx'Old.Log_Used
    is
    begin
@@ -348,6 +366,7 @@ is
    with Global => null,
         Post   => Ctx.Own_Address = Ctx'Old.Own_Address
                   and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
+                  and then Ctx.Cbit_Attached = Ctx'Old.Cbit_Attached
                   and then Ctx.Log = Ctx'Old.Log
                   and then Ctx.Log_Used = Ctx'Old.Log_Used
                   and then Ctx.Log_Used = Ctx'Old.Log_Used
@@ -385,6 +404,7 @@ is
    with Global => null,
         Post   => Ctx.Own_Address = Ctx'Old.Own_Address
                   and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
+                  and then Ctx.Cbit_Attached = Ctx'Old.Cbit_Attached
                   and then Ctx.Log = Ctx'Old.Log
                   and then Ctx.Log_Used = Ctx'Old.Log_Used
                   and then Ctx.Log_Used = Ctx'Old.Log_Used
@@ -408,6 +428,7 @@ is
    with Global => null,
         Post   => Ctx.Own_Address = Ctx'Old.Own_Address
                   and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
+                  and then Ctx.Cbit_Attached = Ctx'Old.Cbit_Attached
                   and then Ctx.Log_Used = Ctx'Old.Log_Used
                   and then Ctx.Log = Ctx'Old.Log
                   and then Ctx.Log_Used = Ctx'Old.Log_Used

@@ -196,7 +196,8 @@ is
           and then Ctx.Own_Address = Ctx'Old.Own_Address
           and then Ctx.Log_Used = Ctx'Old.Log_Used
           and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
-          and then Ctx.Log = Ctx'Old.Log;
+          and then Ctx.Log = Ctx'Old.Log
+          and then Ctx.Cbit_Attached = Ctx'Old.Cbit_Attached;
 
    --  subsystem and BIT interface
    procedure Set_Busy (Ctx : in out Rt_Context; Busy : Boolean)
