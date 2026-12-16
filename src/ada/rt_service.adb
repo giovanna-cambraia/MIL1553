@@ -197,6 +197,7 @@ is
           and then Ctx.Own_Address = Ctx'Old.Own_Address
           and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
           and then Ctx.Cbit_Attached = Ctx'Old.Cbit_Attached
+          and then Ctx.Cbit_Attached = Ctx'Old.Cbit_Attached
    is
    begin
       if Ctx.Log_Used < Error_Log_Capacity then
@@ -300,8 +301,10 @@ is
         Post    => Ctx.Own_Address = Ctx'Old.Own_Address
                    and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
                    and then Ctx.Cbit_Attached = Ctx'Old.Cbit_Attached
+                   and then Ctx.Cbit_Attached = Ctx'Old.Cbit_Attached
                    and then Ctx.Log_Used >= Ctx'Old.Log_Used
                    and then (for all I in 0 .. Ctx'Old.Log_Used - 1 => Ctx.Log (I) = Ctx'Old.Log (I))
+                   and then (if not Ctx'Old.Cbit_Attached then Cbit = Cbit'Old)
                    and then (if not Ctx'Old.Cbit_Attached then Cbit = Cbit'Old)
    is
    begin
@@ -320,6 +323,7 @@ is
    with Global => null,
         Post   => Ctx.Own_Address = Ctx'Old.Own_Address
                   and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
+                  and then Ctx.Cbit_Attached = Ctx'Old.Cbit_Attached
                   and then Ctx.Cbit_Attached = Ctx'Old.Cbit_Attached
                   and then Ctx.Log = Ctx'Old.Log
                   and then Ctx.Log_Used = Ctx'Old.Log_Used
@@ -341,6 +345,7 @@ is
    with Global => null,
         Post   => Ctx.Own_Address = Ctx'Old.Own_Address
                   and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
+                  and then Ctx.Cbit_Attached = Ctx'Old.Cbit_Attached
                   and then Ctx.Cbit_Attached = Ctx'Old.Cbit_Attached
                   and then Ctx.Log = Ctx'Old.Log
                   and then Ctx.Log_Used = Ctx'Old.Log_Used
@@ -366,6 +371,7 @@ is
    with Global => null,
         Post   => Ctx.Own_Address = Ctx'Old.Own_Address
                   and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
+                  and then Ctx.Cbit_Attached = Ctx'Old.Cbit_Attached
                   and then Ctx.Cbit_Attached = Ctx'Old.Cbit_Attached
                   and then Ctx.Log = Ctx'Old.Log
                   and then Ctx.Log_Used = Ctx'Old.Log_Used
@@ -405,6 +411,7 @@ is
         Post   => Ctx.Own_Address = Ctx'Old.Own_Address
                   and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
                   and then Ctx.Cbit_Attached = Ctx'Old.Cbit_Attached
+                  and then Ctx.Cbit_Attached = Ctx'Old.Cbit_Attached
                   and then Ctx.Log = Ctx'Old.Log
                   and then Ctx.Log_Used = Ctx'Old.Log_Used
                   and then Ctx.Log_Used = Ctx'Old.Log_Used
@@ -428,6 +435,7 @@ is
    with Global => null,
         Post   => Ctx.Own_Address = Ctx'Old.Own_Address
                   and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
+                  and then Ctx.Cbit_Attached = Ctx'Old.Cbit_Attached
                   and then Ctx.Cbit_Attached = Ctx'Old.Cbit_Attached
                   and then Ctx.Log_Used = Ctx'Old.Log_Used
                   and then Ctx.Log = Ctx'Old.Log

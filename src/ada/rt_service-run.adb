@@ -33,6 +33,7 @@ is
                    and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
                    and then Ctx.Log_Used >= Ctx'Old.Log_Used
                    and then (for all I in 0 .. Ctx'Old.Log_Used - 1 => Ctx.Log (I) = Ctx'Old.Log (I))
+                   and then (if not Ctx'Old.Cbit_Attached then Cbit = Cbit'Old)
    is
       Decoded : constant Mil1553_Word.Decoded_Word := Mil1553_Word.Classify (Rec.Syms);
       Cls     : constant Word_Class := Decoded.Class;
@@ -113,6 +114,7 @@ is
                    and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
                    and then Ctx.Log_Used >= Ctx'Old.Log_Used
                    and then (for all I in 0 .. Ctx'Old.Log_Used - 1 => Ctx.Log (I) = Ctx'Old.Log (I))
+                   and then (if not Ctx'Old.Cbit_Attached then Cbit = Cbit'Old)
                    and then (for all C in Channel =>
                                (for all T in Terminal_Id =>
                                   (if T /= Ctx'Old.Own_Terminal then
@@ -213,6 +215,7 @@ is
                    and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
                    and then Ctx.Log_Used >= Ctx'Old.Log_Used
                    and then (for all I in 0 .. Ctx'Old.Log_Used - 1 => Ctx.Log (I) = Ctx'Old.Log (I))
+                   and then (if not Ctx'Old.Cbit_Attached then Cbit = Cbit'Old)
                    and then (for all C in Channel =>
                                (for all T in Terminal_Id =>
                                   (if T /= Ctx'Old.Own_Terminal then
@@ -327,6 +330,7 @@ is
                    and then Ctx.Own_Terminal = Ctx'Old.Own_Terminal
                    and then Ctx.Log_Used >= Ctx'Old.Log_Used
                    and then (for all I in 0 .. Ctx'Old.Log_Used - 1 => Ctx.Log (I) = Ctx'Old.Log (I))
+                   and then (if not Ctx'Old.Cbit_Attached then Cbit = Cbit'Old)
                    and then (for all C in Channel =>
                                (for all T in Terminal_Id =>
                                   (if T /= Ctx'Old.Own_Terminal then
