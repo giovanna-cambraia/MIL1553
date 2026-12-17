@@ -6,7 +6,7 @@
 --  the source set is exactly:
 --      include/ada   the specs (.ads)
 --      src/ada       the bodies (.adb)
---  and deliberately NOT src/ada/errinject: Source_Dirs is not recursive, so the injector child packages are not in this project at all; only mil1553_test.gpr adds them
+--  and deliberately NOT ada/errinject: Source_Dirs is not recursive, so the injector child packages are not in this project at all; only mil1553_test.gpr adds them
 --
 --  usage (from the project root):
 --      gprbuild -P mil1553_release.gpr                  compile everything
@@ -18,9 +18,8 @@
 project Mil1553_Release is
 
    for Languages    use ("Ada");
-   for Source_Dirs  use ("include/ada", "src/ada");
+   for Source_Dirs  use ("ada/core", "ada/bus", "ada/protocol", "ada/apps");
    for Object_Dir   use "build/ada/release";
-   for Main use ("main_bc.adb", "main_rt.adb", "main_bm.adb");
    for Main use ("main_bc.adb", "main_rt.adb", "main_bm.adb");
    for Create_Missing_Dirs use "True";
 

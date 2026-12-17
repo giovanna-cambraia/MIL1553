@@ -5,7 +5,7 @@
 
 --  how the injector gets into the bus (SDD 4.5)
 --  Bus_Model.Transmit is a separate subunit, the release project uses src/ada/bus_model-transmit.adb (forwards straight to Bus_Model.Raw); this project replaces it, 
---  through the Naming package and Excluded_Source_Files, with src/ada/errinject/bus_model_transmit_hooked.adb, which runs every word through the injector's filter first
+--  through the Naming package and Excluded_Source_Files, with ada/errinject/bus_model_transmit_hooked.adb, which runs every word through the injector's filter first
 
 --  NOT YET USABLE: tests/ada/test_runner.adb (the AUnit main) and the Error_Inject packages are not written yet; until they are, only mil1553_release.gpr builds
 
@@ -20,7 +20,7 @@
 project Mil1553_Test is
 
    for Languages    use ("Ada");
-   for Source_Dirs  use ("include/ada", "src/ada", "src/ada/errinject", "tests/ada");
+   for Source_Dirs  use ("ada/core", "ada/bus", "ada/protocol", "ada/errinject", "tests/ada");
    for Object_Dir   use "build/ada/test";
    for Exec_Dir     use "build/ada/test";
    for Create_Missing_Dirs use "True";
